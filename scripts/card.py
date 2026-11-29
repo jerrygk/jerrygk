@@ -7,7 +7,8 @@ Languages come from the GitHub API with LANG_TOKEN, a fine-grained token with
 read-only Metadata access. Jupyter notebooks are excluded. If they are put
 back, they are counted by the code in their code cells, because a whole
 .ipynb file is mostly saved outputs and images, and the token then also needs
-read-only Contents access. Forks and archived repositories are skipped, so archiving a
+read-only Contents access. Forks, archived repositories and any repository
+named in the LANG_SKIP secret are skipped, so archiving a
 repository on GitHub removes it from the chart.
 
 Only rounded percentages and daily contribution counts reach the image.
@@ -36,6 +37,9 @@ WIDTH = 480
 # notebooks, which the owner chose to leave out of the chart
 EXCLUDE = {"TeX", "HTML", "CSS", "SCSS", "MDX", "Markdown", "Jupyter Notebook"}
 NOTEBOOK = "Jupyter Notebook"
+# Repositories to leave out, by name, comma separated. Kept in the LANG_SKIP
+# secret so that private repository names never appear in this public file.
+SKIP = {name.strip().lower() for name in os.environ.get("LANG_SKIP", "").split(",") if name.strip()}
 TOP = 6  # slices shown before the rest are grouped as Other
 
 THEMES = {
@@ -185,7 +189,7 @@ def code_bytes(raw):
 def languages(token):
     counts, seen = {}, {}
     for repo in repositories(token):
-        if repo["fork"] or repo["archived"]:
+        if repo["fork"] or repo["archived"] or repo["name"].lower() in SKIP:
             continue
         found, _ = get(repo["languages_url"], token)
         for name, size in found.items():

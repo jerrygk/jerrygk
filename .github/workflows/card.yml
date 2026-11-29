@@ -23,6 +23,7 @@ jobs:
       - name: Draw card
         env:
           LANG_TOKEN: ${{ secrets.LANG_TOKEN }}
+          LANG_SKIP: ${{ secrets.LANG_SKIP }}
         run: python3 scripts/card.py
 
       - name: Commit if changed
