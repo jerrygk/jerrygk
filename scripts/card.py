@@ -4,9 +4,10 @@ Contributions come from the public contributions pages, which is the same view
 anyone sees on my profile, so no token is used for them.
 
 Languages come from the GitHub API with LANG_TOKEN, a fine-grained token with
-read-only Metadata and Contents access. Notebooks are counted by the code in
-their code cells, because a whole .ipynb file is mostly saved outputs and
-images. Forks and archived repositories are skipped, so archiving a
+read-only Metadata access. Jupyter notebooks are excluded. If they are put
+back, they are counted by the code in their code cells, because a whole
+.ipynb file is mostly saved outputs and images, and the token then also needs
+read-only Contents access. Forks and archived repositories are skipped, so archiving a
 repository on GitHub removes it from the chart.
 
 Only rounded percentages and daily contribution counts reach the image.
@@ -31,8 +32,9 @@ LOGIN = os.environ.get("GITHUB_REPOSITORY_OWNER", "jerrygk")
 WEEKS = 26  # weeks shown in the calendar
 WIDTH = 480
 
-# Markup, which Linguist does not class as programming languages
-EXCLUDE = {"TeX", "HTML", "CSS", "SCSS", "MDX", "Markdown"}
+# Markup, which Linguist does not class as programming languages, and
+# notebooks, which the owner chose to leave out of the chart
+EXCLUDE = {"TeX", "HTML", "CSS", "SCSS", "MDX", "Markdown", "Jupyter Notebook"}
 NOTEBOOK = "Jupyter Notebook"
 TOP = 6  # slices shown before the rest are grouped as Other
 
@@ -64,6 +66,7 @@ COLOURS = {
     "Julia": "#a270ba",
     "Jupyter Notebook": "#DA5B0B",
     "Kotlin": "#A97BFF",
+    "Lean": "#3d6ac9",
     "Lua": "#000080",
     "MATLAB": "#e16737",
     "MDX": "#fcb32c",
@@ -186,9 +189,11 @@ def languages(token):
             continue
         found, _ = get(repo["languages_url"], token)
         for name, size in found.items():
+            if name in EXCLUDE:
+                continue  # checked first, so excluded notebooks are never downloaded
             if name == NOTEBOOK:
                 size = notebook_code(repo, token, seen)
-            if name not in EXCLUDE and size:
+            if size:
                 counts[name] = counts.get(name, 0) + size
     if not counts:
         raise RuntimeError("no language data returned")
@@ -316,7 +321,7 @@ def card(days, stats, rows, theme):
 
     top = 34 + max(cal_height, 190) + 18
     parts.append(line("code", 8, top, "Languages", theme, heading=True))
-    parts.append(f'<text x="32" y="{top + 18}" class="s">Code in all my repositories, notebooks counted by their code cells</text>')
+    parts.append(f'<text x="32" y="{top + 18}" class="s">Programming languages across all my repositories, notebooks excluded</text>')
     legend_top = top + 48
     parts.append(donut(rows, legend_top))
     for i, (name, pct) in enumerate(rows):
@@ -329,8 +334,9 @@ def card(days, stats, rows, theme):
     height = legend_top + 24 * len(rows) + 20
 
     summary = (
-        f"{stats['total']} contributions in the last year, current streak {stats['current']} days, "
-        f"best streak {stats['best']} days in {stats['best_year']}. Languages: "
+        f"{plural(stats['total'], 'contribution')} in the last year, "
+        f"current streak {plural(stats['current'], 'day')}, "
+        f"best streak {plural(stats['best'], 'day')} in {stats['best_year']}. Languages: "
         + ", ".join(f"{name} {pct:.1f}%" for name, pct in rows)
     )
     return (
