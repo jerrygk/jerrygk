@@ -1,4 +1,4 @@
-name: Profile card
+name: Profile pictures
 
 on:
   schedule:
@@ -8,29 +8,32 @@ on:
 permissions: {}
 
 concurrency:
-  group: profile-card
+  group: profile-pictures
   cancel-in-progress: true
 
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 30
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Draw card
+      - name: Draw pictures
         env:
           LANG_TOKEN: ${{ secrets.LANG_TOKEN }}
           LANG_SKIP: ${{ secrets.LANG_SKIP }}
-        run: python3 scripts/card.py
+        run: python3 scripts/draw.py
 
       - name: Commit if changed
         run: |
-          git diff --quiet -- card-*.svg && exit 0
+          # The board and the walk change with each commit of mine and are saved daily.
+          # The week and the replays are larger and are saved on Mondays, which keeps this repository small.
+          git add galton-*.svg walk-*.svg data/langs.json
+          if [ "$(date -u +%u)" = 1 ]; then git add circles-*.svg replay; fi
+          git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add card-*.svg
-          git commit -m "Update profile card"
+          git commit -m "Update profile pictures"
           git push
